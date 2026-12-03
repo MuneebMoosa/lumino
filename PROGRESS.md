@@ -25,8 +25,15 @@ The owner approved the Phase 1 storefront. Phase 2 implements the Express and Mo
 - The former purchase-request API and dashboard were removed. Any historical documents in Atlas were preserved.
 - Only cart quantities use local storage. The browser tests use Express and disposable MongoDB databases for catalog, settings, media, and checkout.
 
+## Production caching
+
+- Home, Products, Offers, and product detail pages use one-hour ISR on connected production builds. The homepage and offer banner reuse the shared catalog instead of fetching the same products again. New product slugs generate on request.
+- Express sends authenticated invalidations after committed product or settings changes. Next.js immediately expires the matching data tag and shared rendered pages. The cart route renders on demand, checkout uses live stock and prices, and the owner dashboard reads private data without shared caching.
+
 ## Verification
 
+- All 22 production browser checks passed across both themes. Checks covered ISR hits, immediate cache updates, admin preview, theme changes, cart and checkout, SEO titles, and responsive behavior. In a separate outage check, an aged catalog page remained available after regeneration received HTTP 503 from the API. Before-and-after screenshots matched at 390 and 1280 px for Home and a product detail page.
+- Local production median response times over seven warm requests improved from 13.4 to 4.7 ms for Home, 11.8 to 3.4 ms for Products, 11.9 to 3.0 ms for product details, 9.8 to 2.9 ms for Offers, and 9.8 to 7.1 ms for Cart. The four ISR routes returned cache hits, and Cart rendered on demand.
 - Custom pricing passed six targeted browser checks across both themes, including the owner toggle, starting prices, quote links, and fixed-price checkout. MongoDB integration tests verified that customisable items cannot be purchased at their starting price.
 - All 16 browser cases passed in both themes, covering the navbar before and after scroll, the mobile review carousel, required checkout fields, the order text, and the prefilled WhatsApp link. Lint, unit tests, the production build, and Compose configuration validation passed.
 - The backend API tests passed against a local MongoDB instance, covering login, logout, unauthorized access, production cookie flags, CSRF, catalog CRUD, media validation, theme settings, changed prices and quantities, WhatsApp message generation.

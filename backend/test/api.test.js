@@ -37,10 +37,11 @@ test('Mongo-backed catalog, owner session, media, settings, and checkout', { ski
     const password = randomBytes(24).toString('base64url');
     await Admin.create({ name: 'Example owner', email: 'owner@example.test', passwordHash: await bcrypt.hash(password, 4) });
     const store = MongoStore.create({ client: mongoose.connection.getClient(), dbName, autoRemove: 'disabled' });
-    const app = await createApp({
+    const config = {
       FRONTEND_URL: origin, NODE_ENV: 'production', TRUST_PROXY: '1',
       MEDIA_DIRECTORY: mediaDirectory, SESSION_SECRET: randomBytes(32).toString('hex'),
-    }, store);
+    };
+    const app = await createApp(config, store);
     server = await new Promise(resolve => {
       const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
     });
@@ -152,6 +153,11 @@ test('Mongo-backed catalog, owner session, media, settings, and checkout', { ski
     await Product.updateOne({ _id: pendingId }, { $set: { images: [] } });
     assert.equal((await call(`/admin/products/${pendingId}`, 'DELETE')).status, 204);
     assert.equal(await Product.exists({ _id: pendingId }), null);
+    config.REVALIDATION_SECRET = randomBytes(32).toString('hex');
+    config.FRONTEND_REVALIDATION_URL = new URL(base).origin;
+    const savedDespiteCacheFailure = await call('/admin/products', 'POST', { ...product, published: true });
+    assert.equal(savedDespiteCacheFailure.status, 201);
+    assert.ok(await Product.exists({ _id: savedDespiteCacheFailure.data.id }));
     assert.equal((await call('/admin/logout', 'POST')).status, 204);
     assert.equal((await call('/admin/me')).status, 401);
   } finally {

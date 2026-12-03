@@ -29,10 +29,25 @@ const store = MongoStore.create({ client: mongoose.connection.getClient(), dbNam
 const app = await createApp({
   NODE_ENV: 'test', TRUST_PROXY: '0', FRONTEND_URL: `http://127.0.0.1:${frontendPort}`,
   MEDIA_DIRECTORY: directory, SESSION_SECRET: randomBytes(32).toString('hex'),
+  REVALIDATION_SECRET: process.env.REVALIDATION_SECRET,
 }, store);
+let publicReadsAvailable = true;
 const server = createServer((request, response) => {
-  if (request.method !== 'POST' || request.url !== '/__test/reset') return app(request, response);
-  reset().then(() => response.writeHead(204).end(), () => response.writeHead(500).end());
+  if (request.method === 'POST' && request.url === '/__test/reset') {
+    publicReadsAvailable = true;
+    reset().then(() => response.writeHead(204).end(), () => response.writeHead(500).end());
+    return;
+  }
+  if (request.method === 'POST' && request.url === '/__test/pause-public-reads') {
+    publicReadsAvailable = false;
+    response.writeHead(204).end();
+    return;
+  }
+  if (!publicReadsAvailable && request.method === 'GET' && /^\/api\/v1\/(settings|products)(\/|$)/.test(request.url)) {
+    response.writeHead(503, { 'Cache-Control': 'no-store' }).end();
+    return;
+  }
+  app(request, response);
 });
 server.listen(Number(port), '127.0.0.1');
 function shutdown() {

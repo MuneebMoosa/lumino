@@ -7,6 +7,7 @@ services:
       - "127.0.0.1:${LUMINO_PORT:-3000}:3000"
     environment:
       LUMINO_API_URL: http://backend:4000
+      REVALIDATION_SECRET: ${REVALIDATION_SECRET:-}
       WATCHPACK_POLLING: "true"
     command: ["npm", "run", "dev", "--", "--webpack", "--hostname", "0.0.0.0"]
     volumes:
@@ -27,6 +28,8 @@ services:
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongodb:27017/lumino}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${LUMINO_PORT:-3000}}
       SESSION_SECRET: ${SESSION_SECRET:-}
+      REVALIDATION_SECRET: ${REVALIDATION_SECRET:-}
+      FRONTEND_REVALIDATION_URL: http://frontend:3000
       TRUST_PROXY: "1"
       MEDIA_DIRECTORY: /app/backend/uploads
       CLOUDINARY_URL: ${CLOUDINARY_URL:-}

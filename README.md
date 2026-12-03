@@ -43,6 +43,8 @@ From the root, run `docker compose up --build`. Compose starts Next.js, Express,
 | Backend `MEDIA_DIRECTORY` | Directory for temporary uploads and existing locally stored media. Attach a durable volume and back it up if you use filesystem storage. Images are normalized to WebP. |
 | Backend `CLOUDINARY_URL`, `CLOUDINARY_FOLDER` | Optional Cloudinary storage for new media. Add the private URL to `backend/.env` for native development, or inject it into the backend container. The folder defaults to `lumino/products`. |
 | Frontend `LUMINO_API_URL` | Express origin, for example `http://127.0.0.1:4000` locally or `http://backend:4000` in Docker. On Vercel use the Render service's HTTPS origin. Set it at frontend build and runtime. |
+| `REVALIDATION_SECRET` | Set the same private secret of at least 32 characters in the frontend and backend environments. Express uses it to expire storefront caches after mutations. |
+| Backend `FRONTEND_REVALIDATION_URL` | Optional Next.js origin for cache invalidation. It defaults to `FRONTEND_URL`. Compose uses its internal Next.js service address. |
 
 Browser calls use the same-origin `/api/v1` proxy in Next.js, so the admin session cookie belongs to the storefront origin. Production requires HTTPS, a persistent session secret, and a MongoDB database with access control. Use Cloudinary for hosted media or mount durable filesystem storage. Compose in this repository is a local development setup.
 
@@ -52,6 +54,14 @@ Browser calls use the same-origin `/api/v1` proxy in Next.js, so the admin sessi
 2. On Render set `NODE_ENV=production`, `HOST=0.0.0.0`, `TRUST_PROXY=1`, and `FRONTEND_URL` to the exact public storefront HTTPS origin. Use Render's assigned `PORT`. Set `SESSION_SECRET`, the Atlas `MONGODB_URI` for `lumnio_app`, and `CLOUDINARY_URL` as Render secrets. Set `CLOUDINARY_FOLDER=lumino/products` and allowlist the Render service's outbound ranges in Atlas. Use Cloudinary for hosted product media. [Render outbound IP addresses](https://render.com/docs/outbound-ip-addresses).
 3. In Vercel import the repository with Root Directory `frontend`, the Next.js preset, and Node.js 24. Set `LUMINO_API_URL` to the Render Web Service HTTPS origin, without an API path. The Next.js external rewrite keeps browser API calls and the admin session on the Vercel domain. Keep Atlas and Cloudinary credentials on Render. [Vercel rewrites](https://vercel.com/docs/routing/rewrites).
 4. Verify the proxied health endpoint, admin login and logout, product listing, photo and representative video uploads, and the WhatsApp checkout before pointing the live domain at the release. Set `FRONTEND_URL` to the final domain before testing writes on it. Check real catalog content, prices, stock, and checkout number. Use genuine approved reviews for launch.
+
+### Storefront caching
+
+Home, Products, Offers, and published product details are generated with ISR when the API is reachable during the production build. New product slugs generate on their first request. Catalog, product and public settings reads have a one-hour fallback. The cart renders per request for Buy Now links, and Express validates the live catalog at WhatsApp checkout.
+
+Set `REVALIDATION_SECRET` on both Vercel and Render before deploying the change. Use the production storefront origin as the callback destination. Express expires tagged data and shared storefront output after a committed change. If the callback fails, Express logs the failure and returns the saved result. Cached pages have the hourly fallback, and a timed regeneration failure keeps the last successful page.
+
+For a connected local production build, start Express before running `npm run build` in `frontend/`. The frontend Dockerfile accepts the build argument `LUMINO_SKIP_PRERENDER` and defaults it to `1` so CI can build an image with no running API. This mode caches public data at runtime and skips prebuilding the static page shells. Set the argument to `0` when the API is reachable during the image build and configure the API origin for both build and runtime.
 
 ## Owner dashboard and checkout
 
@@ -82,6 +92,7 @@ Endpoints are under `/api/v1`. Browser mutations include the storefront Origin a
 
 - Backend: from `backend/`, run `npm test`. Set `TEST_MONGODB_URI` to enable the integration test, which creates and removes its own named test database.
 - Frontend unit tests and build use `npm test`, `npm run lint`, and `npm run build`. Install Chromium with `npx playwright install chromium` and run `npm run test:e2e` with a local MongoDB server running. The browser suite launches Express and Next.js for each theme and uses disposable databases at `TEST_MONGODB_URI` (default `mongodb://127.0.0.1:27017`).
+- Set `LUMINO_BROWSER_PRODUCTION=1` before running `npm run test:e2e` to use production builds and verify ISR and cache invalidation.
 - Compose: from the root, run `docker compose config --quiet`.
 - GitHub Actions runs backend integration tests with disposable MongoDB, frontend lint and unit tests, and both Docker builds on pushes and pull requests to `main`. The workflow builds images without publishing them.
 - [Implementation status](PROGRESS.md), [storefront requirements](requirement.md), and [backend requirements](BACKEND_REQUIREMENTS.md).

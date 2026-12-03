@@ -13,14 +13,14 @@ export const metadata = {
 
 export default async function CartRoute({ searchParams }) {
   const { buy, quantity } = await searchParams;
-  const product = typeof buy === 'string' ? await getCatalogProduct(buy) : null;
+  const [whatsapp, product] = await Promise.all([getWhatsApp(), typeof buy === 'string' ? getCatalogProduct(buy) : null]);
   if (product?.customisable) redirect(`/products/${product.slug}`);
   const count = typeof quantity === 'string' && /^[1-9]\d*$/.test(quantity) ? Number(quantity) : 1;
   const directOrder = canBuyNow(product) ? { product, quantity: Math.min(count, product.stock) } : null;
 
   return <>
     <PageHeading label="Step 1 of 2 · Then WhatsApp">{directOrder ? 'Buy now' : 'Your cart'}</PageHeading>
-    <CartPage key={directOrder?.product.id ?? 'cart'} whatsapp={await getWhatsApp()} directOrder={directOrder} unavailable={Boolean(buy && !directOrder)} />
+    <CartPage key={directOrder?.product.id ?? 'cart'} whatsapp={whatsapp} directOrder={directOrder} unavailable={Boolean(buy && !directOrder)} />
   </>;
 }
 

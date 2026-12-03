@@ -1,9 +1,9 @@
-import { getWhatsApp, getSiteSettings, getTheme, readSiteContent } from '../../lib/api-server.js';
+import { getSiteSettings } from '../../lib/api-server.js';
 import Link from 'next/link';
 import { ContactChat } from '../../components/contact-chat';
 import { Hero } from '../../components/hero';
 import { ContactBanner, ProductGrid } from '../../components/storefront';
-import { getCatalogProduct, getCatalog } from '../../lib/catalog-server.js';
+import { getCatalog } from '../../lib/catalog-server.js';
 import { customiseWhatsAppUrl, whatsappUrl } from '../../lib/store.js';
 import { Star } from 'lucide-react';
 
@@ -19,22 +19,22 @@ const reviews = [
 ];
 
 export default async function Home() {
-  const theme = await getTheme();
-  const themeContent = await readSiteContent(theme);
-  const starfall = await getCatalogProduct('starfall-mini');
+  const [{ theme, content, whatsapp, contact }, catalog] = await Promise.all([getSiteSettings(), getCatalog()]);
+  const themeContent = content[theme];
+  const starfall = catalog.find(product => product.slug === 'starfall-mini');
   const specs = new Map(starfall?.specifications.map(([value, label]) => [label.toLowerCase(), value]));
   const pixels = specs.get('addressable led pixels');
   const drops = specs.get('hanging drops');
   const controls = ['app control', 'control included'].filter(label => specs.has(label)).length;
   const showStats = Boolean(pixels && drops && controls);
-  const { number } = await getWhatsApp();
+  const { number } = whatsapp;
   const orderLink = starfall?.customisable
     ? customiseWhatsAppUrl(starfall, number) ?? '/products/starfall-mini'
     : starfall?.stock ? '/cart?buy=starfall-mini'
       : whatsappUrl('Hi Lumino! I’d like to ask about your lights.', number) ?? '/#whatsapp-chat';
   const orderLabel = starfall?.customisable ? (number ? 'Customise on WhatsApp' : 'Explore custom options') : undefined;
   return <>
-    <ContactChat whatsappNumber={number} instagram={(await getSiteSettings()).contact.instagram} />
+    <ContactChat whatsappNumber={number} instagram={contact.instagram} />
     <Hero theme={theme} themeContent={themeContent} orderLink={orderLink} orderLabel={orderLabel} />
     {showStats && <div className="wrap"><dl className="stats">
       <div><dt>LED pixels</dt><dd>{pixels}</dd></div><div><dt>hanging drops</dt><dd>{drops}</dd></div>
@@ -44,7 +44,7 @@ export default async function Home() {
       <div className="section-heading"><div><p className="eyebrow">{themeContent.featuredLabel}</p><h2>{themeContent.featuredHeading}</h2></div>
         <Link href="/products" className="btn outline small">View all products →</Link>
       </div>
-      <ProductGrid products={(await getCatalog()).filter(product => product.featured)} />
+      <ProductGrid products={catalog.filter(product => product.featured)} />
     </div></section>
     <section className="wrap section">
       <div className="center-heading"><p className="eyebrow">Simple ordering</p><h2>How to order</h2></div>

@@ -62,8 +62,7 @@ test('a product can be created, edited, and added to the cart', async ({ page, b
   await page.getByRole('button', { name: 'Save product details' }).click();
   await expect(page.getByRole('status')).toHaveText('Product details saved.');
 
-  await page.goto('/products');
-  await page.getByRole('link', { name: 'View Balcony String Lights' }).click();
+  await page.getByRole('link', { name: 'View product' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Balcony String Lights');
   await expect(page.locator('.spec-grid dt')).toHaveText('Light colour');
   await expect(page.locator('.spec-grid dd')).toHaveText('Warm white');

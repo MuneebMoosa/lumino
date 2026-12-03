@@ -4,6 +4,11 @@ import { CustomiseButton, PageHeading, Price, ProductGrid, ProductMedia } from '
 import { ProductActions } from '../../../../components/cart-controls';
 import { getCatalogProduct, getCatalog } from '../../../../lib/catalog-server.js';
 
+export async function generateStaticParams() {
+  if (process.env.NODE_ENV !== 'production' || process.env.LUMINO_SKIP_PRERENDER === '1') return [];
+  return (await getCatalog()).map(({ slug }) => ({ slug }));
+}
+
 export async function generateMetadata({ params }) {
   const product = await getCatalogProduct((await params).slug);
   if (!product) notFound();

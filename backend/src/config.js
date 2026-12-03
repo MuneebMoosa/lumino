@@ -9,6 +9,8 @@ export function readConfig(env = process.env) {
     MONGODB_URI: z.string().regex(/^mongodb(?:\+srv)?:\/\//),
     FRONTEND_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:3000'),
     SESSION_SECRET: z.string().min(32),
+    REVALIDATION_SECRET: z.union([z.literal(''), z.string().min(32)]).default(''),
+    FRONTEND_REVALIDATION_URL: z.url({ protocol: /^https?$/ }).optional(),
     TRUST_PROXY: z.enum(['0', '1']).default('0'),
     MEDIA_DIRECTORY: z.string().min(1).default('./uploads'),
     CLOUDINARY_URL: z.union([z.literal(''), z.string().regex(/^cloudinary:\/\/[^:\s]+:[^@\s]+@[a-z0-9-]+$/i)]).default(''),

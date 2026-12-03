@@ -22,6 +22,21 @@ const limiter = (limit, windowMs) => rateLimit({
   message: { error: 'Too many requests. Try again later.' },
 });
 
+async function expireStorefront(config, scope) {
+  if (!config.REVALIDATION_SECRET) return;
+  try {
+    const url = new URL('/api/internal/revalidate', config.FRONTEND_REVALIDATION_URL || config.FRONTEND_URL);
+    url.searchParams.set('scope', scope);
+    const response = await fetch(url, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(3000),
+      headers: { Authorization: `Bearer ${config.REVALIDATION_SECRET}` },
+    });
+    if (response.status !== 204) throw new Error(`HTTP ${response.status}`);
+  } catch {
+    console.warn(`Saved changes, but could not expire the storefront ${scope} cache.`);
+  }
+}
+
 export async function createApp(config, store) {
   const app = express();
   const production = config.NODE_ENV === 'production';
@@ -110,6 +125,7 @@ export async function createApp(config, store) {
     const details = validate(rules.productDetails, request.body);
     const id = productId(details.name);
     const product = await Product.create({ ...details, _id: id, slug: id });
+    await expireStorefront(config, 'catalog');
     response.status(201).json(productView(product, true));
   });
   admin.param('id', async (request, _response, next, id) => {
@@ -125,11 +141,13 @@ export async function createApp(config, store) {
       customisable: request.product.customisable, ...request.body, stock: request.product.stock,
     }));
     await request.product.save();
+    await expireStorefront(config, 'catalog');
     response.json(productView(request.product, true));
   });
   admin.patch('/products/:id/stock', async (request, response) => {
     request.product.set(validate(rules.stockChange, request.body));
     await request.product.save();
+    await expireStorefront(config, 'catalog');
     response.json(productView(request.product, true));
   });
   admin.delete('/products/:id', async (request, response) => {
@@ -139,6 +157,7 @@ export async function createApp(config, store) {
       { returnDocument: 'after' },
     );
     if (!product) fail(409, 'The product changed. Reload and try again.');
+    await expireStorefront(config, 'catalog');
     const removed = await media.remove([...product.images, ...(product.video ? [product.video] : [])]);
     if (!removed) fail(502, 'The product is hidden. Some media could not be deleted. Retry Delete product.');
     const result = await Product.deleteOne({ _id: product._id, __v: product.__v, deleting: true });
@@ -147,13 +166,15 @@ export async function createApp(config, store) {
   });
   admin.put('/products/:id/media', limiter(30, 60_000), media.upload, async (request, response) => {
     await media.save(request.product, request.body, request.files ?? []);
+    await expireStorefront(config, 'catalog');
     response.json(productView(request.product, true));
   });
   admin.patch('/settings', async (request, response) => {
     const { content, ...fields } = validate(rules.settingsUpdate, request.body);
     for (const [theme, copy] of Object.entries(content ?? {})) fields[`content.${theme}`] = copy;
     await SiteSettings.updateOne({ _id: settingsId }, { $set: fields }, { upsert: true });
-    response.json(await publicSettings());
+    const [settings] = await Promise.all([publicSettings(), expireStorefront(config, 'settings')]);
+    response.json(settings);
   });
   app.use((_request, response) => response.status(404).json({ error: 'Not found.' }));
   app.use(errorHandler);

@@ -1,4 +1,4 @@
-import { getTheme, readSiteContent, readOffer, getWhatsApp, getSiteSettings, serverApi } from '../../../lib/api-server.js';
+import { serverApi } from '../../../lib/api-server.js';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Plus } from 'lucide-react';
@@ -50,8 +50,10 @@ export default async function AdminPage({ params }) {
       </div>
     </main>;
   }
-  const theme = await getTheme();
-  const products = await serverApi('/admin/products', { admin: true });
+  const [settings, products] = await Promise.all([
+    ['', 'site-content', 'offers', 'store-settings', 'whatsapp'].includes(section[0] ?? '') ? serverApi('/settings') : null,
+    ['account', 'store-settings'].includes(route) ? [] : serverApi('/admin/products', { admin: true }),
+  ]);
   let title;
   let content;
   let action;
@@ -67,7 +69,7 @@ export default async function AdminPage({ params }) {
           <div className="step"><dt>Shown on home page</dt><dd>{products.filter(item => item.featured && item.published && !item.mock).length}</dd></div>
           <div className="step"><dt>Out of stock</dt><dd>{products.filter(item => !item.customisable && item.stock === 0).length}</dd></div>
         </dl>
-        <p>Current theme · <strong>{theme === 'christmas' ? 'Christmas' : 'Normal'}</strong></p>
+        <p>Current theme · <strong>{settings.theme === 'christmas' ? 'Christmas' : 'Normal'}</strong></p>
         <Link className="btn outline small" href="/admin/store-settings">Store settings</Link>
         <h2>Your products</h2><ProductList products={products} />
       </>;
@@ -81,8 +83,8 @@ export default async function AdminPage({ params }) {
     case 'site-content/normal':
     case 'site-content/christmas': {
       title = 'Site content';
-      const editTheme = section[1] ?? theme;
-      const initialContent = await readSiteContent(editTheme);
+      const editTheme = section[1] ?? settings.theme;
+      const initialContent = settings.content[editTheme];
       content = <>
         <nav className="content-theme-links" aria-label="Content theme">
           <Link className="btn outline small" aria-current={editTheme === 'normal' ? 'page' : undefined} href="/admin/site-content/normal">Normal content</Link>
@@ -94,17 +96,17 @@ export default async function AdminPage({ params }) {
     }
     case 'offers':
       title = 'Offer banner';
-      content = <SiteContentEditor initialContent={await readOffer()} products={products} />;
+      content = <SiteContentEditor initialContent={settings.offer} products={products} />;
       break;
     case 'store-settings':
       title = 'Store settings';
-      content = <><ThemePicker theme={theme} /><Link className="btn outline" href="/admin/whatsapp">Edit WhatsApp ordering</Link></>;
+      content = <><ThemePicker theme={settings.theme} /><Link className="btn outline" href="/admin/whatsapp">Edit WhatsApp ordering</Link></>;
       break;
     case 'whatsapp':
       title = 'WhatsApp ordering';
       content = <>
-        <WhatsAppEditor settings={await getWhatsApp()} product={products[0]} />
-        <ContactSettings contact={(await getSiteSettings()).contact} />
+        <WhatsAppEditor settings={settings.whatsapp} product={products[0]} />
+        <ContactSettings contact={settings.contact} />
       </>;
       break;
     case 'account':
@@ -127,7 +129,7 @@ export default async function AdminPage({ params }) {
         {product && <>
           <StockEditor key={`stock:${product.id}`} id={product.id} stock={product.stock} />
           <ProductMediaEditor key={`media:${product.id}`} productId={product.id} product={product} />
-          {product.published && !product.mock && <Link className="btn outline small" href={`/products/${product.slug}`}>View product</Link>}
+          {product.published && !product.mock && <Link prefetch={false} className="btn outline small" href={`/products/${product.slug}`}>View product</Link>}
           <DeleteProduct product={product} />
         </>}
       </>;
@@ -140,7 +142,7 @@ export default async function AdminPage({ params }) {
       <nav aria-label="Admin navigation">{sections.map(([href, label]) =>
         <Link key={href} href={href} aria-current={`/admin${route ? '/' + route : ''}` === href ? 'page' : undefined}>{label}</Link>)}
       </nav>
-      <Link className="admin-website" href="/">View storefront</Link>
+      <Link prefetch={false} className="admin-website" href="/">View storefront</Link>
       <LogoutButton />
     </aside>
     <main id="main" className="admin-main">

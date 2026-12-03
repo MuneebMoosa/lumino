@@ -1,27 +1,27 @@
-import { getTheme, readOffer, getWhatsApp, getSiteSettings } from '../lib/api-server.js';
+import { getTheme, getWhatsApp, getSiteSettings } from '../lib/api-server.js';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ImageOff, Sparkles } from 'lucide-react';
 import { AddButton, CartLink } from './cart-controls';
 import { ShopNavigation } from './shop-navigation';
 import { hasOffer, money, unitPrice } from '../lib/products';
-import { getCatalogProduct, getCatalog } from '../lib/catalog-server.js';
+import { getCatalog } from '../lib/catalog-server.js';
 import { customiseWhatsAppUrl, whatsappUrl } from '../lib/store';
 
 import { ProductMediaPreview } from './product-media-preview';
 
 
 const inquiryLink = number => whatsappUrl('Hi Lumino! I’d like to know more about your lights.', number);
-const contactSettings = async () => (await getSiteSettings()).contact;
 
 export function Brand() {
   return <Link href="/" className="brand" aria-label="Lumino home">lum<span className="brand-i">ı</span>no</Link>;
 }
 
 export async function Header() {
-  const offer = await readOffer();
-  const product = offer.offerEnabled && offer.offerProduct !== 'all' ? await getCatalogProduct(offer.offerProduct) : null;
-  const showOffer = offer.offerEnabled && (product ? hasOffer(product) : (await getCatalog()).some(hasOffer));
+  const [{ offer }, catalog] = await Promise.all([getSiteSettings(), getCatalog()]);
+  const product = offer.offerEnabled && offer.offerProduct !== 'all'
+    ? catalog.find(item => item.slug === offer.offerProduct) : null;
+  const showOffer = offer.offerEnabled && (product ? hasOffer(product) : catalog.some(hasOffer));
   return <>
     {showOffer && <div className="season-banner"><Sparkles size={17} aria-hidden="true" />
       <span>{offer.offerText}</span>
@@ -36,9 +36,8 @@ export async function Header() {
 }
 
 export async function Footer() {
-  const { number: whatsappNumber } = await getWhatsApp();
-  const { instagram, location } = await contactSettings();
-  const inquiry = inquiryLink(whatsappNumber);
+  const { whatsapp, contact: { instagram, location } } = await getSiteSettings();
+  const inquiry = inquiryLink(whatsapp.number);
   return <footer className="footer"><div className="wrap">
     <div className="footer-grid">
       <div><Brand /><p>Let’s light your space.</p></div>
@@ -55,8 +54,8 @@ export function PageHeading({ label, children }) {
 }
 
 export async function ContactBanner() {
-  const inquiry = inquiryLink((await getWhatsApp()).number);
-  const { instagram } = await contactSettings();
+  const { whatsapp, contact: { instagram } } = await getSiteSettings();
+  const inquiry = inquiryLink(whatsapp.number);
   return <section id="contact" className="wrap contact-section">
     <div className="contact-banner"><div><h2>Questions? Chat with us.</h2>
       <p>We can help you pick the right lights.</p></div>

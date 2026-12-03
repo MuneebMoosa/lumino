@@ -8,6 +8,7 @@ CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
 
 FROM development AS build
 ARG LUMINO_API_URL=http://backend:4000
+ARG LUMINO_SKIP_PRERENDER=1
 ENV LUMINO_API_URL=${LUMINO_API_URL}
 RUN npm run build
 
