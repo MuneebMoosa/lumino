@@ -83,6 +83,7 @@ Required models include:
 - Product images
 - Original price
 - Optional discounted price
+- Customisable status, with the original price used as the base price and no offer price
 - Stock quantity
 - Specifications as editable feature label/value pairs
 - Featured status
@@ -95,7 +96,7 @@ Validate pricing, stock quantities and required product information.
 
 Use unique product slugs.
 
-Derive availability from stock quantity and published status rather than maintaining conflicting stock fields.
+Derive fixed-price availability from stock quantity and published status. Published customisable products accept quote inquiries at any stock level.
 
 ### Admin
 
@@ -272,6 +273,8 @@ If any product is unavailable:
 - Prevent checkout if no valid products remain.
 
 If product prices or available quantities have changed, inform the customer and require confirmation before continuing.
+
+Exclude customisable products from cart checkout. Provide a product-specific WhatsApp quote link alongside the base price.
 
 Generate the WhatsApp checkout message using server-validated product information.
 

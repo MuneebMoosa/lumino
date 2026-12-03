@@ -121,7 +121,9 @@ export async function createApp(config, store) {
     next();
   });
   admin.put('/products/:id', async (request, response) => {
-    request.product.set(validate(rules.productDetails, { ...request.body, stock: request.product.stock }));
+    request.product.set(validate(rules.productDetails, {
+      customisable: request.product.customisable, ...request.body, stock: request.product.stock,
+    }));
     await request.product.save();
     response.json(productView(request.product, true));
   });

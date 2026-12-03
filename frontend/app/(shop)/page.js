@@ -4,7 +4,7 @@ import { ContactChat } from '../../components/contact-chat';
 import { Hero } from '../../components/hero';
 import { ContactBanner, ProductGrid } from '../../components/storefront';
 import { getCatalogProduct, getCatalog } from '../../lib/catalog-server.js';
-import { whatsappUrl } from '../../lib/store.js';
+import { customiseWhatsAppUrl, whatsappUrl } from '../../lib/store.js';
 import { Star } from 'lucide-react';
 
 const steps = [
@@ -28,11 +28,14 @@ export default async function Home() {
   const controls = ['app control', 'control included'].filter(label => specs.has(label)).length;
   const showStats = Boolean(pixels && drops && controls);
   const { number } = await getWhatsApp();
-  const orderLink = starfall?.stock ? '/cart?buy=starfall-mini'
-    : whatsappUrl('Hi Lumino! I’d like to ask about your lights.', number) ?? '/#whatsapp-chat';
+  const orderLink = starfall?.customisable
+    ? customiseWhatsAppUrl(starfall, number) ?? '/products/starfall-mini'
+    : starfall?.stock ? '/cart?buy=starfall-mini'
+      : whatsappUrl('Hi Lumino! I’d like to ask about your lights.', number) ?? '/#whatsapp-chat';
+  const orderLabel = starfall?.customisable ? (number ? 'Customise on WhatsApp' : 'Explore custom options') : undefined;
   return <>
     <ContactChat whatsappNumber={number} instagram={(await getSiteSettings()).contact.instagram} />
-    <Hero theme={theme} themeContent={themeContent} orderLink={orderLink} />
+    <Hero theme={theme} themeContent={themeContent} orderLink={orderLink} orderLabel={orderLabel} />
     {showStats && <div className="wrap"><dl className="stats">
       <div><dt>LED pixels</dt><dd>{pixels}</dd></div><div><dt>hanging drops</dt><dd>{drops}</dd></div>
       <div><dt>ways to control</dt><dd>{controls}</dd></div>

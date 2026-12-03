@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { cartKey, validateCart } from '../lib/cart';
+import { canBuyNow } from '../lib/products';
 
 const CartContext = createContext(null);
 
@@ -33,6 +34,7 @@ export function CartProvider({ catalog, children }) {
   }, [state]);
 
   function change(product, update) {
+    if (product.customisable) return;
     setState(current => {
       if (!current) return current;
       const quantities = { ...current.quantities };
@@ -67,7 +69,7 @@ export function CartProvider({ catalog, children }) {
   const lines = catalog.flatMap(original => {
     const product = state?.products?.[original.id] ?? original;
     const quantity = state?.quantities[product.id];
-    return quantity ? [{ product, quantity }] : [];
+    return quantity && canBuyNow(original) ? [{ product, quantity }] : [];
   });
   const count = lines.reduce((total, line) => total + line.quantity, 0);
 

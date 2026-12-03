@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { orderMessage, subtotal } from '../../frontend/lib/cart.js';
 import { contentSettings, offerSettings } from '../../frontend/lib/content-settings.js';
-import { unitPrice } from '../../frontend/lib/products.js';
+import { canBuyNow, unitPrice } from '../../frontend/lib/products.js';
 import { whatsappUrl } from '../../frontend/lib/store.js';
 import { Product, SiteSettings } from './models.js';
 
@@ -17,11 +17,12 @@ export function productView(item, admin = false) {
   return {
     id: item._id, slug: item.slug, name: item.name, description: item.description, shortDescription: item.shortDescription,
     originalPrice: item.originalPrice, discountedPrice: item.discountedPrice,
+    customisable: Boolean(item.customisable),
     stock: item.stock, specifications: item.specifications, images: item.images.map(viewMedia),
     video: item.video ? viewMedia(item.video) : null,
     featured: item.featured, published: item.published, mock: item.mock,
     ...(admin ? { deleting: Boolean(item.deleting) } : {}),
-    available: item.published && item.stock > 0,
+    available: item.published && (item.customisable || item.stock > 0),
   };
 }
 
@@ -45,8 +46,11 @@ export function reconcileCart(items, products) {
   const lines = [];
   for (const request of items) {
     const product = byId.get(request.id);
-    if (!product?.published || !product.stock) {
-      changes.push({ id: request.id, type: 'unavailable', message: `${product?.name ?? 'An item'} is unavailable.` });
+    if (!canBuyNow(product)) {
+      const message = product?.customisable
+        ? `${product.name} requires a quote on WhatsApp.`
+        : `${product?.name ?? 'An item'} is unavailable.`;
+      changes.push({ id: request.id, type: 'unavailable', message });
       continue;
     }
     const quantity = Math.min(request.quantity, product.stock);

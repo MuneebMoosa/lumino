@@ -73,3 +73,44 @@ test('a product can be created, edited, and added to the cart', async ({ page, b
   await expect(page.locator('.checkout-total strong')).toHaveText('₹1,299');
 });
 
+test('customisable products show the base price and use WhatsApp quotes', async ({ page, baseURL }, testInfo) => {
+  await signIn(page, baseURL);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin/products/starfall-mini');
+  await page.getByRole('checkbox', { name: 'Customisable product' }).check();
+  await expect(page.getByLabel('Offer price (₹)', { exact: true })).toBeHidden();
+  await page.getByLabel('Base price (₹)', { exact: true }).fill('2799');
+  await page.getByRole('button', { name: 'Save product details' }).click();
+  await expect(page.getByRole('status')).toHaveText('Product details saved.');
+
+  await page.goto('/products');
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Lumino Starfall Mini' }) });
+  await expect(card.locator('.price')).toHaveText('From ₹2,799');
+  await expect(card.getByRole('button', { name: 'Add to cart' })).toHaveCount(0);
+  const hasNumber = testInfo.project.name === 'christmas';
+  const label = hasNumber ? 'Customise on WhatsApp' : 'Contact Lumino';
+  const quote = card.getByRole('link', { name: label });
+  if (hasNumber) {
+    const href = new URL(await quote.getAttribute('href'));
+    expect(href.hostname).toBe('wa.me');
+    expect(href.searchParams.get('text')).toContain('Lumino Starfall Mini');
+    expect(href.searchParams.get('text')).toContain('quote');
+  } else {
+    await expect(quote).toHaveAttribute('href', '/#contact');
+  }
+
+  await page.addInitScript(() => {
+    if (location.pathname === '/cart') localStorage.setItem('lumino-cart', JSON.stringify({ 'starfall-mini': 2 }));
+  });
+  await page.goto('/cart');
+  await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
+  await expect(page.locator('.cart-notice')).toContainText('requires a quote on WhatsApp');
+  await page.goto('/cart?buy=starfall-mini');
+  await expect(page).toHaveURL(/\/products\/starfall-mini$/);
+  const detail = page.locator('.detail-copy');
+  await expect(detail.locator('.price')).toHaveText('From ₹2,799');
+  await expect(detail).toContainText('The final price may vary');
+  await expect(detail.getByRole('link', { name: label })).toBeVisible();
+  await expect(detail.getByRole('link', { name: 'Buy now on WhatsApp' })).toHaveCount(0);
+});
+

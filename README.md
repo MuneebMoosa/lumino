@@ -56,12 +56,13 @@ Browser calls use the same-origin `/api/v1` proxy in Next.js, so the admin sessi
 ## Owner dashboard and checkout
 
 - **Products** manages product details, feature rows, prices, stock, publication, homepage featuring, and media. Save a product first, then upload a main image, up to three secondary images, and an optional MP4 or WebM video. The editor shows **Saving media…** until the server responds. Deletion hides the product immediately and removes its MongoDB record after its stored photos and video are removed. If media cleanup fails, use **Retry deletion** in the product editor.
+- For a made-to-order item, enable **Customisable product**, enter a **Base price**, and save. Cards and the product page show **From ₹…**. Customers use **Customise on WhatsApp** to request a quote. Published customisable products can take inquiries at zero stock and are excluded from offers and cart checkout.
 - **Store settings**, **Site content**, **Offer banner**, and **WhatsApp ordering** manage the shared theme, per-theme homepage copy, promotion, contact details, and WhatsApp Business number. Enter the number with country code, using digits only.
 - Customers browse and check out as guests. Checkout requires a name, contact phone, and delivery address. The note is optional. Valid details show an order preview in a text area. **Continue to WhatsApp** checks current stock and prices and opens Lumino's chat with the order filled in. The customer taps **Send**. Delivery details are used to generate the message.
 
 The guest cart uses local storage to remember quantities. The storefront and dashboard read products, media, and settings from Express. Use the development seed only where its sample catalog is appropriate.
 
-To enable Cloudinary for native development, set `CLOUDINARY_URL` in `backend/.env`, then restart Express. For Compose, inject it from the shell or root `.env`. Use **Products → Product media → Save media** to upload to the configured folder. Previously uploaded local files remain available from their original URLs. To move an existing product image to Cloudinary, replace it through the media editor.
+To enable Cloudinary for native development, set `CLOUDINARY_URL` in `backend/.env`, then restart Express. For Compose, inject it from the shell or root `.env`. In **Products → Product media**, selecting a photo shows the full image alongside previews of typical storefront crops. **Save media** uploads to the configured folder. Previously uploaded local files remain available from their original URLs. To move an existing product image to Cloudinary, replace it through the media editor.
 
 ## API
 

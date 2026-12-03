@@ -12,6 +12,7 @@ export function ProductDetailsEditor({ product }) {
   const router = useRouter();
   const [status, setStatus] = useState('');
   const [saving, setSaving] = useState(false);
+  const [customisable, setCustomisable] = useState(Boolean(product?.customisable));
   const [features, setFeatures] = useState(() =>
     (product?.specifications ?? []).map(([value, label], id) => ({ id, label, value })));
   const nextFeatureId = useRef(features.length);
@@ -31,7 +32,7 @@ export function ProductDetailsEditor({ product }) {
     const fields = {
       name: form.get('name'),
       originalPrice: form.get('originalPrice'),
-      discountedPrice: form.get('discountedPrice'),
+      discountedPrice: customisable ? '' : form.get('discountedPrice'),
       description: form.get('description'),
       specifications: form.getAll('feature-label').map((label, index) => [values[index], label]),
     };
@@ -51,7 +52,7 @@ export function ProductDetailsEditor({ product }) {
         method: product ? 'PUT' : 'POST',
         body: {
           ...details, ...(product ? {} : { stock }), shortDescription: form.get('shortDescription'),
-          published: form.has('published'), featured: form.has('featured'),
+          published: form.has('published'), featured: form.has('featured'), customisable,
         },
       });
       if (!product) {
@@ -67,8 +68,13 @@ export function ProductDetailsEditor({ product }) {
   return <form className="panel admin-panel" onSubmit={save}>
     <h2>Details</h2>
     <label>Product name<input name="name" defaultValue={product?.name} maxLength={90} required /></label>
-    <label>Price (₹)<input name="originalPrice" type="number" min="1" max="9999999" defaultValue={product?.originalPrice} required /></label>
-    <label>Offer price (₹)<input name="discountedPrice" type="number" min="1" max="9999999" defaultValue={product?.discountedPrice ?? ''} /></label>
+    <label className="offer-toggle"><input type="checkbox" checked={customisable}
+      onChange={event => setCustomisable(event.target.checked)} /> Customisable product</label>
+    <label>{customisable ? 'Base price (₹)' : 'Price (₹)'}<input name="originalPrice" type="number" min="1" max="9999999"
+      defaultValue={product?.originalPrice} required /></label>
+    <label hidden={customisable}>Offer price (₹)<input name="discountedPrice" type="number" min="1" max="9999999"
+      defaultValue={product?.discountedPrice ?? ''} disabled={customisable} /></label>
+    {customisable && <p className="muted">Customers see the base price and request their final quote on WhatsApp.</p>}
     {!product && <label>Stock<input name="stock" type="number" min="0" max="999999" defaultValue={0} required /></label>}
     <label>Description<textarea name="description" defaultValue={product?.description} maxLength={400} rows={4} required /></label>
     <label>Short description<input name="shortDescription" defaultValue={product?.shortDescription} maxLength={160} /></label>

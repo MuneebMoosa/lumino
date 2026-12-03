@@ -2,6 +2,8 @@ import { getWhatsApp } from '../../../lib/api-server.js';
 import { CartPage } from '../../../components/cart-page';
 import { PageHeading } from '../../../components/storefront';
 import { getCatalogProduct } from '../../../lib/catalog-server.js';
+import { canBuyNow } from '../../../lib/products';
+import { redirect } from 'next/navigation';
 
 export const metadata = {
   title: 'Your cart',
@@ -12,8 +14,9 @@ export const metadata = {
 export default async function CartRoute({ searchParams }) {
   const { buy, quantity } = await searchParams;
   const product = typeof buy === 'string' ? await getCatalogProduct(buy) : null;
+  if (product?.customisable) redirect(`/products/${product.slug}`);
   const count = typeof quantity === 'string' && /^[1-9]\d*$/.test(quantity) ? Number(quantity) : 1;
-  const directOrder = product?.stock ? { product, quantity: Math.min(count, product.stock) } : null;
+  const directOrder = canBuyNow(product) ? { product, quantity: Math.min(count, product.stock) } : null;
 
   return <>
     <PageHeading label="Step 1 of 2 · Then WhatsApp">{directOrder ? 'Buy now' : 'Your cart'}</PageHeading>

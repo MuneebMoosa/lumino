@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, LoaderCircle, X } from 'lucide-react';
 import { clientApi } from '../lib/api-client.js';
 import { useRouter } from 'next/navigation';
@@ -17,6 +17,31 @@ function savedMedia(product) {
   }));
   return { main: images.slice(0, 1), secondary: images.slice(1),
     video: product.video ? [{ ...product.video, name: 'Product video' }] : [] };
+}
+
+function ImageCropPreview({ file, main }) {
+  const previews = useRef(null);
+
+  useEffect(() => {
+    const src = URL.createObjectURL(file);
+    for (const image of previews.current.querySelectorAll('img')) image.src = src;
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+
+  const views = [
+    ['full', 'Full photo'],
+    ...(main ? [['card', 'Product card crop']] : []),
+    ['detail', 'Product page crop'],
+  ];
+  return <div ref={previews} className="media-crop-previews" role="group" aria-label={`Crop preview for ${file.name}`}>
+    {views.map(([view, caption]) => <figure key={view}>
+      <div className={`media-crop-frame ${view}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- The source is a local object URL. */}
+        <img alt="" />
+      </div>
+      <figcaption>{caption}</figcaption>
+    </figure>)}
+  </div>;
 }
 
 export function ProductMediaEditor({ productId, product }) {
@@ -79,17 +104,21 @@ export function ProductMediaEditor({ productId, product }) {
   return <form className="panel admin-panel" onSubmit={save}>
     <h2>Product media</h2>
     <p className="muted">One main image, up to three secondary images, and one MP4 or WebM video.</p>
+    <p className="muted">Compare the full photo with typical storefront crops before saving. The crop can vary by screen size.</p>
     <fieldset disabled={busy} className="admin-media-fields">
       {types.map(type => <div key={type.key}>
         <label>{type.label}<input type="file" accept={type.accept} multiple={type.max > 1} onChange={event => add(event, type)} /></label>
         <ol className="admin-file-list">{media[type.key].map((file, index, files) =>
           <li key={index}>
-            <span>{type.key === 'secondary' && `${index + 1}. `}{file.name}</span>
-            {type.key === 'secondary' && <>
-              <button type="button" aria-label={`Move ${file.name} earlier`} disabled={index === 0} onClick={() => edit(type.key, index, -1)}><ChevronUp aria-hidden="true" size={18} /></button>
-              <button type="button" aria-label={`Move ${file.name} later`} disabled={index === files.length - 1} onClick={() => edit(type.key, index, 1)}><ChevronDown aria-hidden="true" size={18} /></button>
-            </>}
-            <button type="button" aria-label={`Remove ${file.name}`} onClick={() => edit(type.key, index, 0)}><X aria-hidden="true" size={18} /></button>
+            <div className="admin-file-row">
+              <span>{type.key === 'secondary' && `${index + 1}. `}{file.name}</span>
+              {type.key === 'secondary' && <>
+                <button type="button" aria-label={`Move ${file.name} earlier`} disabled={index === 0} onClick={() => edit(type.key, index, -1)}><ChevronUp aria-hidden="true" size={18} /></button>
+                <button type="button" aria-label={`Move ${file.name} later`} disabled={index === files.length - 1} onClick={() => edit(type.key, index, 1)}><ChevronDown aria-hidden="true" size={18} /></button>
+              </>}
+              <button type="button" aria-label={`Remove ${file.name}`} onClick={() => edit(type.key, index, 0)}><X aria-hidden="true" size={18} /></button>
+            </div>
+            {type.key !== 'video' && file instanceof File && <ImageCropPreview file={file} main={type.key === 'main'} />}
           </li>)}</ol>
       </div>)}
       <button type="submit" className="btn media-save" aria-busy={busy}>

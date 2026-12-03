@@ -151,6 +151,8 @@ Keep the WhatsApp Business number configurable. Do not invent a real phone numbe
 
 Validate checkout stock and pricing against MongoDB. Require customer confirmation after a change.
 
+Show the base price of a customisable product as **From ₹…** on cards and product details. Explain on the detail page that the final price depends on the options, and use **Customise on WhatsApp** to request a quote.
+
 If a cart item becomes unavailable, remove that item, notify the customer and allow checkout with the remaining available products.
 
 Require name, contact phone, and delivery address. The order note is optional. Show the message in a text area and open the prefilled chat after validation. The customer taps **Send** in WhatsApp.

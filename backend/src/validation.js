@@ -12,12 +12,14 @@ const phone = text(30).refine(isOrderPhone, 'Enter a valid contact phone number 
 export const login = z.strictObject({ email, password: z.string().min(1).max(72).refine(value => Buffer.byteLength(value) <= 72) });
 export const productDetails = z.strictObject({
   name: text(90), description: text(400), shortDescription: text(160, 0).optional(),
-  originalPrice: price, discountedPrice: price.nullable().default(null),
+  originalPrice: price, discountedPrice: price.nullable().default(null), customisable: z.boolean().default(false),
   specifications: z.array(z.tuple([text(96), text(48)])).max(12)
     .refine(rows => new Set(rows.map(([, label]) => label.toLowerCase())).size === rows.length, 'Feature labels must be unique.'),
   stock, published: z.boolean(), featured: z.boolean(),
 }).refine(item => item.discountedPrice === null || item.discountedPrice < item.originalPrice, {
   path: ['discountedPrice'], message: 'The offer price must be below the regular price.',
+}).refine(item => !item.customisable || item.discountedPrice === null, {
+  path: ['discountedPrice'], message: 'Customisable products use a base price only.',
 });
 export const stockChange = z.strictObject({ stock });
 

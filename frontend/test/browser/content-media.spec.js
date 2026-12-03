@@ -38,8 +38,26 @@ test('server product media persists and appears on the storefront', async ({ pag
   await expect(page.getByLabel('Main image', { exact: true })).toBeEnabled();
   await page.getByLabel('Main image', { exact: true }).setInputFiles({ name: 'main.gif', mimeType: 'image/gif', buffer: image });
   await page.getByLabel('Secondary images', { exact: true }).setInputFiles(['secondary.gif', 'last.gif'].map(name => ({ name, mimeType: 'image/gif', buffer: image })));
+  const preview = page.getByRole('group', { name: 'Crop preview for main.gif' });
+  await expect(preview.locator('figcaption')).toHaveText(['Full photo', 'Product card crop', 'Product page crop']);
+  await expect.poll(() => preview.locator('img').evaluateAll(images => images.every(image => image.naturalWidth > 0))).toBe(true);
   await page.getByRole('button', { name: 'Move last.gif earlier' }).click();
-  await expect(page.locator('.admin-file-list li')).toHaveText(['main.gif', '1. last.gif', '2. secondary.gif']);
+  await expect(page.locator('.admin-file-row')).toHaveText(['main.gif', '1. last.gif', '2. secondary.gif']);
+  const clip = await page.evaluate(() => new Promise(resolve => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 64;
+    const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    recorder.ondataavailable = async ({ data }) => {
+      stream.getTracks().forEach(track => track.stop());
+      resolve(Array.from(new Uint8Array(await data.arrayBuffer())));
+    };
+    recorder.start();
+    canvas.getContext('2d').fillRect(0, 0, canvas.width, canvas.height);
+    setTimeout(() => recorder.stop(), 250);
+  }));
+  await page.getByLabel('Product video', { exact: true }).setInputFiles({ name: 'portrait.webm', mimeType: 'video/webm', buffer: Buffer.from(clip) });
   let finishUpload;
   const waiting = new Promise(resolve => { finishUpload = resolve; });
   await page.route('**/api/v1/admin/products/starfall-mini/media', async route => {
@@ -60,8 +78,13 @@ test('server product media persists and appears on the storefront', async ({ pag
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('dialog').getByRole('img')).toHaveAttribute('alt', /image 1/);
   await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Video', exact: true }).click();
+  const video = page.getByLabel('Lumino Starfall Mini video');
+  await expect(video).toHaveCSS('object-fit', 'contain');
+  await expect.poll(() => video.evaluate(element => [element.videoWidth, element.videoHeight])).toEqual([32, 64]);
   await page.goto('/admin/products/starfall-mini');
   for (const index of [1, 2, 3]) await page.getByRole('button', { name: new RegExp(`Remove .*product image ${index}$`) }).click();
+  await page.getByRole('button', { name: 'Remove Product video' }).click();
   await page.getByRole('button', { name: 'Save media' }).click();
   await expect(page.getByRole('status')).toContainText('Product media saved');
   await page.goto('/products/starfall-mini');

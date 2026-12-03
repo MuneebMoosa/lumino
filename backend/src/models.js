@@ -16,6 +16,7 @@ const product = new Schema({
   shortDescription: String,
   originalPrice: { type: Number, required: true, min: 1 },
   discountedPrice: { type: Number, min: 1 },
+  customisable: { type: Boolean, default: false },
   stock: { type: Number, required: true, min: 0 },
   specifications: { type: [[String]], default: [] },
   images: { type: [media], default: [] },

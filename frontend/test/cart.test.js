@@ -24,3 +24,10 @@ test('order draft uses effective unit price and quantity and includes optional d
   assert.doesNotMatch(message, /Phone/);
 });
 
+test('a saved product that switches to custom pricing is removed from the cart', () => {
+  const customProduct = { ...getProduct('starfall-mini'), customisable: true };
+  const { quantities, notices } = validateCart({ 'starfall-mini': 2 }, [customProduct]);
+  assert.deepEqual(quantities, {});
+  assert.match(notices[0], /requires a quote on WhatsApp/);
+});
+

@@ -28,8 +28,9 @@ const products = [
 
 export const getProducts = () => products.filter(product => product.published);
 export const getProduct = slug => getProducts().find(product => product.slug === slug);
-export const hasOffer = product => product.discountedPrice > 0 && product.discountedPrice < product.originalPrice;
-export const unitPrice = product => product.discountedPrice ?? product.originalPrice;
+export const canBuyNow = product => Boolean(product?.published && !product.customisable && product.stock > 0);
+export const hasOffer = product => !product.customisable && product.discountedPrice > 0 && product.discountedPrice < product.originalPrice;
+export const unitPrice = product => product.customisable ? product.originalPrice : product.discountedPrice ?? product.originalPrice;
 export const money = new Intl.NumberFormat('en-IN', {
   style: 'currency', currency: 'INR', maximumFractionDigits: 0,
 }).format;

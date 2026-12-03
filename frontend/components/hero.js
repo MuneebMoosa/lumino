@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-export function Hero({ theme, themeContent, orderLink }) {
+export function Hero({ theme, themeContent, orderLink, orderLabel = 'Order on WhatsApp' }) {
   const christmas = theme === 'christmas';
 
   return <section className="hero">
@@ -17,7 +17,7 @@ export function Hero({ theme, themeContent, orderLink }) {
         <div className="actions">
           <Link href="/products" className={christmas ? 'btn gold' : 'btn'}>{themeContent.shopLabel}</Link>
           <Link href={orderLink} className={`btn ${christmas ? 'hero-outline' : 'outline'}`}>
-            Order on WhatsApp
+            {orderLabel}
           </Link>
         </div>
       </div>

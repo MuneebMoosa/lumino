@@ -29,8 +29,8 @@ function ProductList({ products }) {
   if (!products.length) return <p className="muted">There are no products yet.</p>;
   return <ul className="panel admin-list">{products.map(product =>
     <li key={product.id}>
-      <div><strong>{product.name}</strong><p className="muted">{product.deleting ? 'Deletion pending' : product.mock ? 'Sample · hidden' : !product.published ? 'Unpublished' : product.stock ? 'In stock' : 'Out of stock'}</p></div>
-      <span>{money(unitPrice(product))}</span>
+      <div><strong>{product.name}</strong><p className="muted">{product.deleting ? 'Deletion pending' : product.mock ? 'Sample · hidden' : !product.published ? 'Unpublished' : product.customisable ? 'Customisable' : product.stock ? 'In stock' : 'Out of stock'}</p></div>
+      <span>{product.customisable && 'From '}{money(unitPrice(product))}</span>
       <Link className="btn outline small" href={`/admin/products/${product.slug}`} aria-label={`Edit ${product.name}`}>Edit</Link>
     </li>)}</ul>;
 }
@@ -63,9 +63,9 @@ export default async function AdminPage({ params }) {
       content = <>
         <dl className="admin-stats">
           <div className="step"><dt>Total products</dt><dd>{products.length}</dd></div>
-          <div className="step"><dt>In stock</dt><dd>{products.filter(item => item.stock > 0).length}</dd></div>
+          <div className="step"><dt>In stock</dt><dd>{products.filter(item => !item.customisable && item.stock > 0).length}</dd></div>
           <div className="step"><dt>Shown on home page</dt><dd>{products.filter(item => item.featured && item.published && !item.mock).length}</dd></div>
-          <div className="step"><dt>Out of stock</dt><dd>{products.filter(item => item.stock === 0).length}</dd></div>
+          <div className="step"><dt>Out of stock</dt><dd>{products.filter(item => !item.customisable && item.stock === 0).length}</dd></div>
         </dl>
         <p>Current theme · <strong>{theme === 'christmas' ? 'Christmas' : 'Normal'}</strong></p>
         <Link className="btn outline small" href="/admin/store-settings">Store settings</Link>

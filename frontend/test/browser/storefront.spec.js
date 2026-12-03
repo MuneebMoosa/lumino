@@ -22,6 +22,7 @@ test('both themes show the correct artwork and public pages fit desktop, tablet 
     await expect(page.locator('#about, .hero-logo')).toHaveCount(0);
     await expect(page.locator('.hero .eyebrow')).toHaveCount(christmas ? 1 : 0);
     await expect(page.getByRole('heading', { name: 'Questions? Chat with us.' })).toBeVisible();
+    if (christmas && width === 1280) await expect(page.locator('footer').getByRole('link', { name: 'WhatsApp', exact: true })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
 
     await expect(page.getByRole('heading', { name: 'Reviews', exact: true })).toBeVisible();
     if (width <= 760) {
@@ -69,6 +70,12 @@ test('both themes show the correct artwork and public pages fit desktop, tablet 
         const media = page.locator('.product-media.detail');
         await expect(media.locator('img')).toHaveCSS('object-fit', 'cover');
         await expect(media).toHaveCSS('background-color', 'rgb(23, 20, 21)');
+        const [first, second] = await page.locator('.spec-grid .step').evaluateAll(cards => cards.slice(0, 2).map(card => ({
+          valueTop: card.querySelector('dd').getBoundingClientRect().top,
+          labelBottom: card.querySelector('dt').getBoundingClientRect().bottom,
+        })));
+        expect(first.valueTop).toBe(second.valueTop);
+        expect(first.labelBottom).toBe(second.labelBottom);
       }
       if (name === 'Twinkle Curtain') await expect(page.locator('.stock-label')).toHaveText('Out of stock');
       await openProducts();

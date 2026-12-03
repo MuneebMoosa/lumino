@@ -6,7 +6,7 @@ import { AddButton, CartLink } from './cart-controls';
 import { ShopNavigation } from './shop-navigation';
 import { hasOffer, money, unitPrice } from '../lib/products';
 import { getCatalogProduct, getCatalog } from '../lib/catalog-server.js';
-import { whatsappUrl } from '../lib/store';
+import { customiseWhatsAppUrl, whatsappUrl } from '../lib/store';
 
 import { ProductMediaPreview } from './product-media-preview';
 
@@ -43,8 +43,8 @@ export async function Footer() {
     <div className="footer-grid">
       <div><Brand /><p>Let’s light your space.</p></div>
       <div><h2>Shop</h2><Link href="/products">All products</Link><Link href="/cart">Cart</Link></div>
-      <div><h2>Contact</h2>{inquiry && <a href={inquiry}>WhatsApp · +{whatsappNumber}</a>}
-        <a href={instagram}>Instagram · @{new URL(instagram).pathname.split('/')[1]}</a><p>{location}</p></div>
+      <div><h2>Contact</h2>{inquiry && <a href={inquiry}>WhatsApp</a>}
+        <a href={instagram}>Instagram</a><p>{location}</p></div>
     </div>
     <p className="copyright">© Lumino. All rights reserved.</p>
   </div></footer>;
@@ -81,9 +81,16 @@ export async function ProductMedia({ product, variant = 'card', eager = variant 
 }
 
 export function Price({ product }) {
-  return <p className="price">{money(unitPrice(product))}
+  return <p className="price">{product.customisable && 'From '}{money(unitPrice(product))}
     {hasOffer(product) && <del>{money(product.originalPrice)}</del>}
   </p>;
+}
+
+export async function CustomiseButton({ product, small = false }) {
+  const href = customiseWhatsAppUrl(product, (await getWhatsApp()).number);
+  return <a href={href ?? '/#contact'} className={small ? 'btn gold small' : 'btn gold'}>
+    {href ? 'Customise on WhatsApp' : 'Contact Lumino'}
+  </a>;
 }
 
 export function ProductGrid({ products, eager = false }) {
@@ -94,7 +101,7 @@ export function ProductGrid({ products, eager = false }) {
       <div className="product-body"><h3>{product.name}</h3><Price product={product} />
         <div className="actions">
           <Link className="btn small" href={`/products/${product.slug}`} aria-label={`View ${product.name}`}>View</Link>
-          <AddButton product={product} />
+          {product.customisable ? <CustomiseButton product={product} small /> : <AddButton product={product} />}
         </div>
       </div>
     </article>)}</div>;

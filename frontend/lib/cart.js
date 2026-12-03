@@ -1,4 +1,4 @@
-import { money, unitPrice } from './products.js';
+import { canBuyNow, money, unitPrice } from './products.js';
 
 export const cartKey = 'lumino-cart';
 
@@ -9,8 +9,10 @@ export function validateCart(saved, catalog) {
   for (const [id, quantity] of Object.entries(saved ?? {})) {
     if (!Number.isSafeInteger(quantity) || quantity < 1) continue;
     const product = catalog.find(item => item.id === id && item.published);
-    if (!product?.stock) {
-      notices.push(`${product?.name ?? 'An item'} is unavailable and was removed from your cart.`);
+    if (!canBuyNow(product)) {
+      notices.push(product?.customisable
+        ? `${product.name} requires a quote on WhatsApp and was removed from your cart.`
+        : `${product?.name ?? 'An item'} is unavailable and was removed from your cart.`);
       continue;
     }
     quantities[id] = Math.min(quantity, product.stock);

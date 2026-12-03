@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PageHeading, Price, ProductGrid, ProductMedia } from '../../../../components/storefront';
+import { CustomiseButton, PageHeading, Price, ProductGrid, ProductMedia } from '../../../../components/storefront';
 import { ProductActions } from '../../../../components/cart-controls';
 import { getCatalogProduct, getCatalog } from '../../../../lib/catalog-server.js';
 
@@ -20,11 +20,12 @@ export default async function ProductPage({ params }) {
       <ProductMedia product={product} variant="detail" />
       <div className="detail-copy">
         <Price product={product} />
+        {product.customisable && <p className="muted custom-price-note">Customisable product. The final price may vary depending on your options.</p>}
         <p className="description">{product.description}</p>
         {product.specifications.length > 0 && <dl className="spec-grid">{product.specifications.map(([value, label]) =>
           <div className="step" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>}
-        <ProductActions product={product} />
+        {product.customisable ? <CustomiseButton product={product} /> : <ProductActions product={product} />}
       </div>
     </section>
     <section className="wrap catalog related"><h2>More products</h2>

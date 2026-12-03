@@ -118,6 +118,22 @@ test('Mongo-backed catalog, owner session, media, settings, and checkout', { ski
     assert.match(checked.data.whatsappUrl, /^https:\/\/wa.me\/12025550123\?/);
     assert.match(new URL(checked.data.whatsappUrl).searchParams.get('text'), /Delivery address: 10 Example Street, Kochi/);
     assert.equal((await call(`/products/${id}`)).data.stock, 4);
+    assert.equal((await call('/admin/products', 'POST', { ...product, customisable: true })).status, 400);
+    const custom = await call('/admin/products', 'POST', {
+      ...product, name: 'Custom Garden Lights', customisable: true, discountedPrice: null, stock: 0, published: true,
+    });
+    assert.equal(custom.status, 201);
+    const customId = custom.data.id;
+    const listedCustom = await call(`/products/${customId}`);
+    assert.equal(listedCustom.data.customisable, true);
+    assert.equal(listedCustom.data.originalPrice, 2000);
+    const quoteCheckout = await call('/checkout/validate', 'POST', {
+      items: [...items, { id: customId, quantity: 1, expectedPrice: 2000 }], delivery,
+    });
+    assert.equal(quoteCheckout.data.total, 3200);
+    assert.deepEqual(quoteCheckout.data.lines.map(line => line.product.id), [id]);
+    assert.match(quoteCheckout.data.changes[0].message, /requires a quote on WhatsApp/);
+    assert.equal(quoteCheckout.data.whatsappUrl, undefined);
     const savedImagePath = new URL(saved.data.images[0].src, base);
     assert.equal((await call(`/admin/products/${id}`, 'DELETE')).status, 204);
     assert.equal(await Product.exists({ _id: id }), null);
