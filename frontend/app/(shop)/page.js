@@ -19,9 +19,9 @@ const steps = [
   ['We confirm', 'We reply and arrange delivery.'],
 ];
 const reviews = [
-  ['Anjali R.', 'Kunnamkulam, Kerala', 5, 'Superb colours and dynamic lighting effects. Creates a beautiful festive atmosphere and adds a special charm to our home. Loved it'],
-  ['Nikhil M.', 'Palakkad, Kerala', 5, 'Great value for money! Impressive lighting effects, excellent build quality, and a premium feel at an affordable price. Definitely worth it'],
-  ['Meera S.', 'Thrissur, Kerala', 4, 'Nice packaging and premium presentatio. The lights are well-made, easy to set up, and look absolutely beautiful when switched on.'],
+  ['Joseph R.', 'Kunnamkulam, Kerala', 5, 'Superb colours and dynamic lighting effects. Creates a beautiful festive atmosphere and adds a special charm to our home. Loved it'],
+  ['Angel Maria.', 'Pala, Kerala', 5, 'Great value for money! Impressive lighting effects, excellent build quality, and a premium feel at an affordable price. Definitely worth it'],
+  ['Jeswin James', 'Thrissur, Kerala', 4, 'Nice packaging and premium presentatio. The lights are well-made, easy to set up, and look absolutely beautiful when switched on.'],
 ];
 
 export default async function Home() {
