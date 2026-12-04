@@ -5,7 +5,13 @@ import { Hero } from '../../components/hero';
 import { ContactBanner, ProductGrid } from '../../components/storefront';
 import { getCatalog } from '../../lib/catalog-server.js';
 import { customiseWhatsAppUrl, whatsappUrl } from '../../lib/store.js';
-import { Star } from 'lucide-react';
+import { Palette, Smartphone, Sparkles, Star } from 'lucide-react';
+
+const highlights = [
+  [Palette, 'Vibrant colours'],
+  [Sparkles, 'Dynamic effects'],
+  [Smartphone, 'Smart controls'],
+];
 
 const steps = [
   ['Pick your lights', 'Add to cart, or buy one product directly.'],
@@ -22,11 +28,6 @@ export default async function Home() {
   const [{ theme, content, whatsapp, contact }, catalog] = await Promise.all([getSiteSettings(), getCatalog()]);
   const themeContent = content[theme];
   const starfall = catalog.find(product => product.slug === 'starfall-mini');
-  const specs = new Map(starfall?.specifications.map(([value, label]) => [label.toLowerCase(), value]));
-  const pixels = specs.get('addressable led pixels');
-  const drops = specs.get('hanging drops');
-  const controls = ['app control', 'control included'].filter(label => specs.has(label)).length;
-  const showStats = Boolean(pixels && drops && controls);
   const { number } = whatsapp;
   const orderLink = starfall?.customisable
     ? customiseWhatsAppUrl(starfall, number) ?? '/products/starfall-mini'
@@ -36,11 +37,13 @@ export default async function Home() {
   return <>
     <ContactChat whatsappNumber={number} instagram={contact.instagram} />
     <Hero theme={theme} themeContent={themeContent} orderLink={orderLink} orderLabel={orderLabel} />
-    {showStats && <div className="wrap"><dl className="stats">
-      <div><dt>LED pixels</dt><dd>{pixels}</dd></div><div><dt>hanging drops</dt><dd>{drops}</dd></div>
-      <div><dt>ways to control</dt><dd>{controls}</dd></div>
-    </dl></div>}
-    <section className={showStats ? 'featured' : 'featured without-stats'}><div className="wrap section">
+    <div className="wrap"><ul className="stats" aria-label="Lighting features">
+      {highlights.map(([Icon, label]) => <li key={label}>
+        <Icon aria-hidden="true" />
+        <span>{label}</span>
+      </li>)}
+    </ul></div>
+    <section className="featured"><div className="wrap section">
       <div className="section-heading"><div><p className="eyebrow">{themeContent.featuredLabel}</p><h2>{themeContent.featuredHeading}</h2></div>
         <Link href="/products" className="btn outline small">View all products →</Link>
       </div>
