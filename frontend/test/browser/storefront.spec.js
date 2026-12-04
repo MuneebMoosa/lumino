@@ -13,10 +13,12 @@ test('both themes show the correct artwork and public pages fit desktop, tablet 
     await expect.poll(() => page.locator('.hero-image').evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
     const heroSource = await page.locator('.hero-image').evaluate(image => image.currentSrc);
     expect(heroSource).toContain(christmas ? '/images/hero/hero-christmas.webp' : '/images/hero/hero-default.webp');
-    if (!christmas && width <= 760) {
+    if (width <= 760) {
       const artwork = await page.locator('.hero-art').boundingBox();
       const copy = await page.locator('.hero-copy').boundingBox();
+      const features = await page.getByRole('list', { name: 'Lighting features' }).boundingBox();
       expect(artwork.y).toBeGreaterThanOrEqual(copy.y + copy.height + 8);
+      expect(features.y).toBeCloseTo(artwork.y + artwork.height - 40, 0);
     } else if (width <= 900) {
       const artwork = await page.locator('.hero-art').boundingBox();
       const caption = await page.locator('.hero-caption').boundingBox();
