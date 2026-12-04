@@ -111,6 +111,7 @@ html:has(.masthead) { scroll-padding-top: 88px; }
   color: var(--hero-ink);
 }
 .hero-art { position: absolute; inset: 0; z-index: -1; }
+.hero-art picture { position: absolute; inset: 0; }
 .hero-art::after {
   content: "";
   position: absolute;
@@ -136,6 +137,13 @@ html:has(.masthead) { scroll-padding-top: 88px; }
       linear-gradient(90deg, rgb(var(--hero-blend) / .58), rgb(var(--hero-blend) / .31) 39%,
         rgb(var(--hero-blend) / .10) 50%, transparent 60%);
   }
+  [data-theme="christmas"] .masthead:has(+ main > .hero) + main > .hero > .hero-art::after {
+    background:
+      linear-gradient(180deg, var(--hero-base), rgb(var(--hero-blend) / .78) 44px,
+        rgb(var(--hero-blend) / .32) 88px, transparent 180px),
+      linear-gradient(90deg, rgb(var(--hero-blend) / .58), rgb(var(--hero-blend) / .31) 39%,
+        rgb(var(--hero-blend) / .10) 50%, transparent 60%);
+  }
 }
 .hero-inner { padding-block: 84px 108px; }
 .hero-copy { width: min(46%, 535px); min-width: 0; }
@@ -149,8 +157,8 @@ html:has(.masthead) { scroll-padding-top: 88px; }
 .christmas-scene {
   z-index: 1;
   container-type: size;
-  --art-width: max(100cqw, 100cqh * 1672 / 941);
-  --art-height: calc(var(--art-width) * 941 / 1672);
+  --art-width: max(100cqw, 100cqh * 1670 / 941);
+  --art-height: calc(var(--art-width) * 941 / 1670);
 }
 /* Match the WebP's cover crop and 95% vertical alignment. */
 .christmas-art-lights {
@@ -555,6 +563,11 @@ main:has(> .hero) + .footer .christmas-section-snow-footer { display: none; }
     background: linear-gradient(180deg, var(--hero-base),
       rgb(var(--hero-blend) / .92) 16%, rgb(var(--hero-blend) / .58) 43%,
       rgb(var(--hero-blend) / .17) 74%, transparent) top / 100% clamp(76px, 22vw, 124px) no-repeat;
+  }
+  [data-theme="christmas"] .hero-art::after {
+    background: linear-gradient(180deg, var(--hero-base),
+      rgb(var(--hero-blend) / .52) 23%, rgb(var(--hero-blend) / .15) 62%,
+      transparent) top / 100% clamp(48px, 16vw, 84px) no-repeat;
   }
   .hero-inner { padding-block: 36px 0; }
   .hero-copy { width: 100%; }
