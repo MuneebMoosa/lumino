@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ImageOff, Sparkles } from 'lucide-react';
 import { AddButton, CartLink } from './cart-controls';
 import { ShopNavigation } from './shop-navigation';
+import { ChristmasPine, ChristmasSectionSnow } from './christmas-decorations';
 import { hasOffer, money, unitPrice } from '../lib/products';
 import { getCatalog } from '../lib/catalog-server.js';
 import { customiseWhatsAppUrl, whatsappUrl } from '../lib/store';
@@ -18,7 +19,7 @@ export function Brand() {
 }
 
 export async function Header() {
-  const [{ offer }, catalog] = await Promise.all([getSiteSettings(), getCatalog()]);
+  const [{ offer, theme }, catalog] = await Promise.all([getSiteSettings(), getCatalog()]);
   const product = offer.offerEnabled && offer.offerProduct !== 'all'
     ? catalog.find(item => item.slug === offer.offerProduct) : null;
   const showOffer = offer.offerEnabled && (product ? hasOffer(product) : catalog.some(hasOffer));
@@ -27,30 +28,40 @@ export async function Header() {
       <span>{offer.offerText}</span>
       <Link href={product ? `/products/${product.slug}` : '/offers'}>{offer.offerLinkLabel}</Link>
     </div>}
-    <div className="masthead"><header className="wrap nav">
-      <Brand />
-      <ShopNavigation />
-      <CartLink />
-    </header></div>
+    <div className="masthead">
+      {theme === 'christmas' && <><ChristmasPine /><ChristmasSectionSnow section="masthead" /></>}
+      <header className="wrap nav">
+        <Brand />
+        <ShopNavigation />
+        <CartLink />
+      </header>
+    </div>
   </>;
 }
 
 export async function Footer() {
-  const { whatsapp, contact: { instagram, location } } = await getSiteSettings();
+  const { theme, whatsapp, contact: { instagram, location } } = await getSiteSettings();
   const inquiry = inquiryLink(whatsapp.number);
-  return <footer className="footer"><div className="wrap">
-    <div className="footer-grid">
-      <div><Brand /><p>Let’s light your space.</p></div>
-      <div><h2>Shop</h2><Link href="/products">All products</Link><Link href="/cart">Cart</Link></div>
-      <div><h2>Contact</h2>{inquiry && <a href={inquiry}>WhatsApp</a>}
-        <a href={instagram}>Instagram</a><p>{location}</p></div>
+  return <footer className="footer">
+    {theme === 'christmas' && <ChristmasSectionSnow section="footer" />}
+    <div className="wrap">
+      <div className="footer-grid">
+        <div><Brand /><p>Let’s light your space.</p></div>
+        <div><h2>Shop</h2><Link href="/products">All products</Link><Link href="/cart">Cart</Link></div>
+        <div><h2>Contact</h2>{inquiry && <a href={inquiry}>WhatsApp</a>}
+          <a href={instagram}>Instagram</a><p>{location}</p></div>
+      </div>
+      <p className="copyright">© Lumino. All rights reserved.</p>
     </div>
-    <p className="copyright">© Lumino. All rights reserved.</p>
-  </div></footer>;
+  </footer>;
 }
 
-export function PageHeading({ label, children }) {
-  return <div className="page-heading"><div className="wrap"><div className="eyebrow">{label}</div><h1>{children}</h1></div></div>;
+export async function PageHeading({ label, children }) {
+  const theme = await getTheme().catch(() => 'normal');
+  return <div className="page-heading">
+    {theme === 'christmas' && <ChristmasSectionSnow section="heading" />}
+    <div className="wrap"><div className="eyebrow">{label}</div><h1>{children}</h1></div>
+  </div>;
 }
 
 export async function ContactBanner() {

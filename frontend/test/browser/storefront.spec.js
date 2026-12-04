@@ -1,5 +1,78 @@
 import { expect, test } from './fixtures.js';
 
+test('festive motion follows the theme, visibility and shopper preferences', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const scene = page.locator('.christmas-hero-snow');
+  const lightString = page.locator('.christmas-light-string');
+  const gutters = page.locator('.christmas-gutters');
+  const sectionSnow = page.locator('.christmas-section-snow');
+  const toggle = page.getByRole('button', { name: 'Festive animations' });
+  if (testInfo.project.name === 'normal') {
+    await expect(page.locator('.christmas-scene, .christmas-gutters, .christmas-pine, .festive-motion')).toHaveCount(0);
+    return;
+  }
+
+  const flakes = scene.locator('.christmas-flake');
+  const gutterFlakes = gutters.locator('.christmas-flake');
+  await expect(sectionSnow.filter({ visible: true })).toHaveCount(0);
+  await expect(gutterFlakes.filter({ visible: true })).toHaveCount(12);
+  await expect(flakes.filter({ visible: true })).toHaveCount(36);
+  await expect(gutterFlakes.first()).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(flakes.first()).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(lightString.locator('.christmas-light-drop')).toHaveCount(12);
+  const centered = await toggle.boundingBox();
+  expect(centered.x + centered.width / 2).toBeCloseTo(640, 0);
+  await expect(toggle).toHaveText('');
+  await expect(flakes.first()).toHaveCSS('animation-play-state', 'running');
+  await expect(scene).toHaveCSS('pointer-events', 'none');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(flakes.first()).toHaveCSS('animation-play-state', 'paused');
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(flakes.first()).toHaveCSS('animation-play-state', 'running');
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  await expect(flakes.first()).toHaveCSS('animation-play-state', 'paused');
+  await expect(gutterFlakes.first()).toHaveCSS('animation-play-state', 'running');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(flakes.first()).toBeHidden();
+  await expect(gutters).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(flakes.filter({ visible: true })).toHaveCount(15);
+  await expect(gutterFlakes.filter({ visible: true })).toHaveCount(4);
+  await expect(flakes.first()).toHaveCSS('animation-play-state', 'running');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(toggle).toBeHidden();
+  await expect(flakes.first()).toBeHidden();
+  await expect(gutters).toBeHidden();
+  await expect(page.locator('.christmas-bulb').first()).toHaveCSS('animation-name', 'none');
+  await expect(lightString.locator('.festive-animation').first()).toHaveCSS('animation-name', 'none');
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  for (const route of ['/products', '/products/starfall-mini', '/offers', '/cart']) {
+    await page.goto(route);
+    await expect(scene).toHaveCount(0);
+    await expect(gutters).toBeVisible();
+    await expect(gutterFlakes.first()).toHaveCSS('animation-play-state', 'running');
+    await expect(toggle).toHaveCount(0);
+    await expect(sectionSnow.filter({ visible: true })).toHaveCount(3);
+    await expect(sectionSnow.nth(1).locator('.christmas-flake').first()).toHaveCSS('animation-play-state', 'running');
+  }
+});
+
 test('both themes show the correct artwork and public pages fit desktop, tablet and mobile', async ({ page }, testInfo) => {
   const christmas = testInfo.project.name === 'christmas';
   const errors = [];
